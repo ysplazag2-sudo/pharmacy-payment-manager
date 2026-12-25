@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>약국 결제 관리 | 약국결제</title>
+
+  <!-- PWA & Mobile Web App Standalone Meta Tags -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-touch-fullscreen" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="약국결제" />
+  <meta name="application-name" content="약국결제" />
+  <meta name="theme-color" content="#0d9488" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <!-- App Icons & Web App Manifest -->
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+
+  <!-- Capture beforeinstallprompt early before module script loads -->
+  <script>
+    window.__deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__deferredInstallPrompt = e;
+      window.dispatchEvent(new CustomEvent('pwa-install-ready'));
+    });
+  </script>
+
+  <!-- Fonts: Inter & Noto Sans KR for crisp Korean & tabular numbers -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script type="module" crossorigin src="./assets/index-CL72rmCu.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CJZWjsVn.css">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-teal-100 selection:text-teal-900">
+
+  <!-- ===================== TOP HEADER ===================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2.5">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <!-- Pharmacy Cross SVG Icon -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">약국 결제 관리</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 truncate">거래처별 결제 관리 · 폰 구글시트(.xlsx) 저장</p>
+        </div>
+      </div>
+
+      <!-- Action Buttons: Install PWA + Local Save Badge -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- 독립 앱 설치/실행 상태 버튼 -->
+        <button
+          id="app-install-badge-btn"
+          type="button"
+          onclick="handleInstallButtonClick()"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition shadow-2xs"
+          title="독립 앱으로 실행 또는 홈 화면에 추가하기"
+        >
+          <svg id="app-install-icon" class="w-3.5 h-3.5 text-teal-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v11m0 0l-3.5-3.5m3.5 3.5l3.5-3.5M4.5 19.5h15" />
+          </svg>
+          <span id="app-install-text-full" class="hidden sm:inline">독립 앱 설치</span>
+          <span id="app-install-text-mobile" class="sm:hidden">앱 설치</span>
+        </button>
+
+        <!-- Local Save / Unsaved Changes Status Badge -->
+        <button
+          id="header-save-badge"
+          type="button"
+          onclick="switchTab('backup')"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold border transition shrink-0"
+        >
+          <span id="header-save-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="header-save-text">저장됨</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-5xl mx-auto px-4 flex gap-1 overflow-x-auto no-scrollbar border-t border-slate-100">
+      <button
+        data-tab="input"
+        onclick="switchTab('input')"
+        class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-semibold border-b-2 transition whitespace-nowrap"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        결제 입력
+      </button>
+      <button
+        data-tab="suppliers"
+        onclick="switchTab('suppliers')"
+        class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-semibold border-b-2 transition whitespace-nowrap"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+        </svg>
+        거래처 관리
+        <span id="tab-supplier-count" class="ml-0.5 px-1.5 py-0.5 text-[11px] rounded-full bg-slate-100 text-slate-600">14</span>
+      </button>
+      <button
+        data-tab="history"
+        onclick="switchTab('history')"
+        class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-semibold border-b-2 transition whitespace-nowrap"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+        내역·통계
+      </button>
+      <button
+        data-tab="backup"
+        onclick="switchTab('backup')"
+        class="tab-btn flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-semibold border-b-2 transition whitespace-nowrap"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+        </svg>
+        백업·복원
+      </button>
+    </nav>
+  </header>
+
+  <!-- ===================== MAIN CONTAINER ===================== -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 pt-4 pb-28">
+
+    <!-- ==================== TAB 1: 결제 입력 폼 ==================== -->
+    <section id="view-input" class="space-y-4">
+      <!-- Top Control Card: Billing Month & Card Approval Date -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <!-- 결제 기준월 -->
+          <div class="sm:col-span-4">
+            <label for="billing-month" class="block text-xs font-semibold text-slate-600 mb-1">결제 기준월</label>
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                onclick="shiftMonth(-1)"
+                class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 active:bg-slate-100 text-slate-600 transition"
+                aria-label="이전 달"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <input
+                type="month"
+                id="billing-month"
+                onchange="handleMonthChange(this.value)"
+                class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition"
+              />
+              <button
+                type="button"
+                onclick="shiftMonth(1)"
+                class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 active:bg-slate-100 text-slate-600 transition"
+                aria-label="다음 달"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- 카드 승인일 (기본 27일) -->
+          <div class="sm:col-span-4">
+            <label for="card-approval-date" class="block text-xs font-semibold text-slate-600 mb-1">
+              카드 승인일 <span class="text-blue-600 font-normal">(기본 27일 · 경동사 15일)</span>
+            </label>
+            <input
+              type="date"
+              id="card-approval-date"
+              onchange="handleApprovalDateChange(this.value)"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition"
+            />
+          </div>
+
+          <!-- 현금 말일 자동 표시 -->
+          <div class="sm:col-span-4">
+            <div class="text-xs font-semibold text-slate-600 mb-1">현금 송금 예정일 (말일)</div>
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-sm">
+              <span id="cash-lastday-display" class="font-bold text-emerald-800 tabular-nums">-</span>
+              <span class="text-[11px] font-medium text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">자동 계산</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary KPI Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <div class="bg-slate-900 text-white rounded-2xl p-3.5 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-slate-300 mb-1">
+            <span>총 결제 합계</span>
+            <span id="summary-entered-count" class="text-[11px] bg-white/15 px-1.5 py-0.5 rounded-full">0건 입력</span>
+          </div>
+          <div id="summary-total" class="text-lg sm:text-xl font-bold tabular-nums tracking-tight">0원</div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-blue-200/80 p-3.5 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-blue-700 font-semibold mb-1">
+            <span>카드 (27일 승인)</span>
+            <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+          </div>
+          <div id="summary-card27" class="text-lg sm:text-xl font-bold text-slate-900 tabular-nums">0원</div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-amber-200/90 p-3.5 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-amber-700 font-semibold mb-1">
+            <span>카드 (15일 · 경동사 등)</span>
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          </div>
+          <div id="summary-card15" class="text-lg sm:text-xl font-bold text-slate-900 tabular-nums">0원</div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-emerald-200/90 p-3.5 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-emerald-700 font-semibold mb-1">
+            <span>현금 송금 (말일)</span>
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          </div>
+          <div id="summary-cash" class="text-lg sm:text-xl font-bold text-slate-900 tabular-nums">0원</div>
+        </div>
+      </div>
+
+      <!-- Filter & Grouping Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div id="filter-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+          <!-- Rendered via JS -->
+        </div>
+        <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+          <div class="inline-flex rounded-xl bg-slate-200/70 p-0.5 text-xs font-semibold">
+            <button
+              id="group-category-btn"
+              type="button"
+              onclick="setGroupBy('category')"
+              class="px-2.5 py-1.5 rounded-lg transition"
+            >분류별</button>
+            <button
+              id="group-schedule-btn"
+              type="button"
+              onclick="setGroupBy('schedule')"
+              class="px-2.5 py-1.5 rounded-lg transition"
+            >결제일별</button>
+          </div>
+          <button
+            type="button"
+            onclick="confirmClearCurrentMonth()"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition"
+          >
+            금액 초기화
+          </button>
+        </div>
+      </div>
+
+      <!-- Instant Input Tip -->
+      <div class="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-teal-50/80 border border-teal-200/70 text-xs text-teal-800">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-teal-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span><strong>만원 단위 입력</strong> (예: <strong>1500</strong> 입력 → 1,500만원, <strong>10.53</strong> 입력 → 105,300원 즉시 계산)</span>
+        </div>
+        <span id="autosave-indicator" class="text-[11px] font-semibold text-teal-700 shrink-0 hidden sm:inline">실시간 자동 저장 활성</span>
+      </div>
+
+      <!-- Payment Entry Form Container -->
+      <form id="payment-form" onsubmit="event.preventDefault(); handlePrimarySave();" class="space-y-4">
+        <div id="supplier-form-groups" class="space-y-4">
+          <!-- Dynamically rendered supplier input groups -->
+        </div>
+      </form>
+    </section>
+
+    <!-- ==================== TAB 2: 거래처 관리 ==================== -->
+    <section id="view-suppliers" class="hidden space-y-4">
+      <!-- Add / Edit Supplier Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3.5">
+          <div>
+            <h2 id="supplier-form-title" class="text-base font-bold text-slate-900">새 거래처 추가</h2>
+            <p class="text-xs text-slate-500 mt-0.5">도매상·직거래처·부외품 거래처와 결제방식(카드/현금)을 설정하세요.</p>
+          </div>
+          <button
+            id="cancel-edit-supplier-btn"
+            type="button"
+            onclick="resetSupplierEditor()"
+            class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition"
+          >
+            수정 취소
+          </button>
+        </div>
+
+        <form id="add-supplier-form" onsubmit="handleSaveSupplier(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <input type="hidden" id="edit-supplier-id" value="" />
+
+          <!-- 거래처명 -->
+          <div class="sm:col-span-4">
+            <label for="new-supplier-name" class="block text-xs font-semibold text-slate-600 mb-1">거래처명</label>
+            <input
+              type="text"
+              id="new-supplier-name"
+              required
+              placeholder="예: 진양제약, 광동제약"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+            />
+          </div>
+
+          <!-- 분류 -->
+          <div class="sm:col-span-3">
+            <label for="new-supplier-category" class="block text-xs font-semibold text-slate-600 mb-1">분류</label>
+            <select
+              id="new-supplier-category"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+            >
+              <option value="도매상">도매상</option>
+              <option value="일반약 직거래처">일반약 직거래처</option>
+              <option value="기타 일반약·부외품">기타 일반약·부외품</option>
+            </select>
+          </div>
+
+          <!-- 결제수단 (카드 / 현금 선택) -->
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">결제 방식</label>
+            <input type="hidden" id="new-supplier-method" value="card" />
+            <div class="grid grid-cols-2 rounded-xl bg-slate-100 p-0.5 text-xs font-bold">
+              <button
+                type="button"
+                id="method-btn-card"
+                onclick="selectSupplierMethod('card')"
+                class="py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-xs transition"
+              >
+                카드
+              </button>
+              <button
+                type="button"
+                id="method-btn-cash"
+                onclick="selectSupplierMethod('cash')"
+                class="py-2 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition"
+              >
+                현금
+              </button>
+            </div>
+          </div>
+
+          <!-- 결제일 / 승인일 선택 -->
+          <div class="sm:col-span-2">
+            <label for="new-supplier-payday" class="block text-xs font-semibold text-slate-600 mb-1">결제일</label>
+            <select
+              id="new-supplier-payday"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+            >
+              <option value="27">27일 승인</option>
+              <option value="15">15일 결제</option>
+              <option value="last">말일</option>
+            </select>
+          </div>
+
+          <!-- 저장 버튼 -->
+          <div class="sm:col-span-12 flex justify-end gap-2 pt-2">
+            <button
+              type="submit"
+              id="save-supplier-submit-btn"
+              class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white text-xs sm:text-sm font-bold shadow-sm transition"
+            >
+              + 거래처 추가
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Supplier List Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+          <div class="text-xs sm:text-sm font-bold text-slate-800">
+            등록된 거래처 목록 (<span id="supplier-manage-count">14</span>곳)
+          </div>
+          <button
+            type="button"
+            onclick="confirmResetSuppliers()"
+            class="text-xs font-semibold text-slate-500 hover:text-rose-600 transition"
+          >
+            기본 거래처(14곳)로 복원
+          </button>
+        </div>
+        <div id="supplier-manage-list" class="divide-y divide-slate-100">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 내역·통계 (월별 결제 총액 & 거래처별 결제내역) ==================== -->
+    <section id="view-history" class="hidden space-y-4">
+      <!-- Top Header & Sub-tab Switcher -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">결제 내역 및 통계 참조</h2>
+            <p class="text-xs text-slate-500 mt-0.5">월별 결제 총액과 거래처별 누적·월별 결제내역을 한눈에 확인하세요.</p>
+          </div>
+          <button
+            type="button"
+            onclick="exportGoogleSheetXLSX(null)"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-xs transition shrink-0"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            전체 통합 시트(.xlsx) 저장
+          </button>
+        </div>
+
+        <!-- Cumulative Overview KPIs -->
+        <div id="history-summary-kpis" class="grid grid-cols-3 gap-2.5">
+          <!-- Rendered via JS -->
+        </div>
+
+        <!-- Sub-view Toggle -->
+        <div class="grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-xs sm:text-sm font-bold">
+          <button
+            id="subtab-monthly-btn"
+            type="button"
+            onclick="setHistorySubTab('monthly')"
+            class="py-2 rounded-lg transition"
+          >월별 결제 총액</button>
+          <button
+            id="subtab-supplier-btn"
+            type="button"
+            onclick="setHistorySubTab('supplier')"
+            class="py-2 rounded-lg transition"
+          >거래처별 결제내역</button>
+        </div>
+      </div>
+
+      <!-- Sub-panel 1: 월별 결제 총액 -->
+      <div id="history-monthly-panel" class="space-y-3">
+        <!-- Rendered via JS -->
+      </div>
+
+      <!-- Sub-panel 2: 거래처별 결제내역 -->
+      <div id="history-supplier-panel" class="hidden space-y-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-3">
+          <!-- 상단: 거래처 콤보박스 선택창 및 검색창 -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div class="flex items-center gap-2 flex-1 sm:max-w-sm">
+              <label for="supplier-history-select" class="text-xs font-bold text-slate-700 shrink-0">거래처 선택</label>
+              <select
+                id="supplier-history-select"
+                onchange="handleSupplierSelect(this.value)"
+                class="w-full px-3 py-2 rounded-xl border border-teal-200 bg-teal-50/40 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition"
+              >
+                <!-- Rendered via JS -->
+              </select>
+            </div>
+
+            <div class="relative flex-1 sm:max-w-xs sm:ml-auto">
+              <input
+                type="text"
+                id="supplier-history-search"
+                placeholder="거래처명 직접 검색..."
+                oninput="handleSupplierHistorySearch(this.value)"
+                class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition"
+              />
+              <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- 하단: 분류 필터 뱃지 -->
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+            <div id="supplier-history-cat-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <!-- Rendered via JS -->
+            </div>
+            <button
+              id="supplier-history-reset-btn"
+              type="button"
+              onclick="handleSupplierSelect('all')"
+              class="hidden text-[11px] font-semibold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200 shrink-0 hover:bg-teal-100 transition"
+            >
+              전체 보기로 복귀
+            </button>
+          </div>
+        </div>
+
+        <div id="supplier-history-list" class="space-y-2.5">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: 백업·복원 (기기 변경 대비 & 폰 저장소 시트) ==================== -->
+    <section id="view-backup" class="hidden space-y-4">
+      <!-- Current Local Data Status -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h2 class="text-base font-bold text-slate-900">휴대폰 변경 대비 데이터 백업 · 복원</h2>
+            <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">
+              그동안 입력한 모든 월별 결제내역과 거래처 목록을 백업 파일(<code class="bg-slate-100 px-1 rounded">.json</code>)로 내보내 보관하세요. 새 휴대폰에서 파일을 불러오면 기록이 그대로 유지됩니다.
+            </p>
+          </div>
+        </div>
+
+        <div id="backup-stats-box" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <!-- Rendered via JS -->
+        </div>
+
+        <!-- Export / Import Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <button
+            type="button"
+            onclick="exportBackupJSON()"
+            class="flex items-center justify-between gap-3 p-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white text-left transition shadow-sm"
+          >
+            <div>
+              <div class="text-sm font-bold">백업 파일 내보내기</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">전체 거래처·결제내역 (.json 저장)</div>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onclick="triggerBackupImport()"
+            class="flex items-center justify-between gap-3 p-4 rounded-2xl border-2 border-teal-600 bg-teal-50/70 hover:bg-teal-100/70 text-teal-900 text-left transition"
+          >
+            <div>
+              <div class="text-sm font-bold">백업 파일 불러오기</div>
+              <div class="text-[11px] text-teal-700 mt-0.5">새 휴대폰에 기존 입력값 복원</div>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+            </div>
+          </button>
+          <input
+            type="file"
+            id="backup-file-input"
+            accept=".json,application/json"
+            onchange="handleBackupFileSelect(event)"
+            class="hidden"
+          />
+        </div>
+      </div>
+
+      <!-- Phone Storage Google Sheets File (.xlsx) Info Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3.5">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h3 class="text-base font-bold text-slate-900">폰 저장소 구글시트 파일(.xlsx) 저장</h3>
+            <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">
+              구글 드라이브 연동 없이 휴대폰의 <strong>다운로드 폴더</strong>에 바로 저장됩니다. 저장된 <strong class="text-emerald-700">약국결제.xlsx</strong> 파일을 누르면 폰의 <strong>Google 스프레드시트</strong> 앱에서 탭별로 바로 볼 수 있습니다.
+            </p>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-xs text-slate-600 space-y-1">
+          <div class="font-bold text-slate-800 mb-1">포함되는 구글시트 탭 구성</div>
+          <div>• <strong>월별 결제 총액</strong>: 월별 카드(27일/15일)·현금(말일) 합계 및 전체 누적</div>
+          <div>• <strong>거래처별 결제내역</strong>: 거래처별 월간 결제 비교표 및 누적 합계</div>
+          <div>• <strong>월별 상세 탭</strong>: 각 결제월(예: 2026-11)별 거래처 금액 및 요약</div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onclick="exportGoogleSheetXLSX(null)"
+            class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
+          >
+            통합 구글시트(.xlsx) 저장
+          </button>
+          <button
+            type="button"
+            onclick="handleInstallButtonClick()"
+            class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 text-xs font-bold text-teal-800 transition"
+          >
+            📲 독립 앱 설치 / 홈 화면 등록
+          </button>
+          <button
+            type="button"
+            onclick="exportAllHistoryCSV()"
+            class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition"
+          >
+            전체 CSV 저장
+          </button>
+          <button
+            type="button"
+            onclick="copyCurrentMonthTSV()"
+            class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition"
+          >
+            현재 월 표 복사
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== STICKY BOTTOM ACTION BAR (Visible on Input Tab) ===================== -->
+  <div id="bottom-action-bar" class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] pb-[env(safe-area-inset-bottom)]">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2.5">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px] text-slate-500 font-medium truncate">폰 저장소 구글시트(.xlsx) 저장</span>
+          <span id="bottom-unsaved-badge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 shrink-0"></span>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-xs text-slate-600 font-semibold">합계</span>
+          <span id="bottom-total" class="text-base sm:text-lg font-extrabold text-teal-700 tabular-nums truncate">0원</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onclick="handleSaveLocalOnly()"
+          class="px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-xs sm:text-sm font-semibold text-slate-700 transition"
+        >
+          앱에만 저장
+        </button>
+        <button
+          type="button"
+          id="primary-save-btn"
+          onclick="handlePrimarySave()"
+          class="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white text-xs sm:text-sm font-bold shadow-sm transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+          </svg>
+          <span id="primary-save-label">저장 · 시트파일</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== CUSTOM MODAL (No alert/confirm) ===================== -->
+  <div id="custom-modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="custom-modal-box" class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl border border-slate-200 overflow-hidden transform transition-all">
+      <div class="px-5 pt-5 pb-3 flex items-start justify-between gap-3">
+        <div>
+          <h3 id="modal-title" class="text-base font-bold text-slate-900">안내</h3>
+          <p id="modal-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="modal-body" class="px-5 py-2 text-sm text-slate-700"></div>
+      <div id="modal-actions" class="px-5 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- ===================== TOAST NOTIFICATION ===================== -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-sm px-4"></div>
+
+</body>
+</html>
