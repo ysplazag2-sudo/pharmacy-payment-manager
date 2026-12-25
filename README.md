@@ -63,9 +63,15 @@ npm run preview
 
 빌드 결과물은 `dist/` 폴더에 생성되며, 상대 경로(`base: './'`)로 설정되어 GitHub Pages, Netlify, Vercel, Firebase Hosting 등 어디서든 바로 배포할 수 있습니다.
 
+## 스마트폰 바로 접속 (배포 주소 & QR 코드)
+
+- **접속 주소**: https://ysplazag2-sudo.github.io/pharmacy-payment-manager/
+
+![약국 결제 관리 접속 QR 코드](./docs/qr_android.png)
+
 ## 스마트폰 홈 화면 추가 (PWA)
 
-HTTPS 환경(또는 `localhost`)에 배포 후 접속하면 독립 앱으로 설치할 수 있습니다.
+위 주소(HTTPS)에 접속하면 주소창 없는 독립 앱으로 설치할 수 있습니다.
 
-- **Android (Chrome 등)**: 상단 `앱 설치` 버튼 또는 브라우저 메뉴(`⋮`) → **홈 화면에 추가 / 앱 설치**
-- **iPhone (Safari)**: 하단 공유 아이콘 → **홈 화면에 추가**
+- **Android (Chrome / 삼성 인터넷)**: 상단 **`독립 앱 설치`** 버튼 터치 → **설치** *(카카오톡 등 인앱 브라우저로 열렸다면 메뉴 `⋮` → 다른 브라우저로 열기)*
+- **iPhone (Safari)**: 하단 공유 아이콘(⬆️) → **홈 화면에 추가** → **추가**
